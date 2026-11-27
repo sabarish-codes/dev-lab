@@ -264,6 +264,48 @@ History reading (my notes):
   - vague message (`fix`) → `-S string`
   - read the diff, not the message
 
+## 4b. Keeping files out of Git (.gitignore)
+- Why: secrets, logs, build output, `node_modules` must never enter history
+- Once a secret is committed, it stays in history even after deleting the file
+- Cleanup is Stage 6. Cheaper to never commit it
+
+```
+new file ──▶ untracked ──▶ git status lists it ──▶ git add . stages it
+                 │
+                 └─ matches .gitignore pattern ──▶ Git acts as if it isn't there
+```
+
+| Pattern | Matches |
+|---|---|
+| `.env` | that exact file |
+| `logs/` | the whole logs folder |
+| `*.log` | any file ending in `.log`, any folder |
+
+- `.gitignore` lives at repo root. It is committed, so the team shares the rules
+- It only affects **untracked** files
+- `git check-ignore -v <path>` = prints the exact rule + line that matches
+- No output = no rule matches
+
+### Task 3: ignore logs and secrets
+- **Task given:** app will write logs and read `.env`. Make sure none can be committed by accident. Commit the rule
+- **Spec:**
+  - create `logs/app.log` containing `started`
+  - create `debug.log` in repo root
+  - create `.env` containing `API_KEY=fake-123`
+  - edit `.gitignore` so none of the three shows in `git status`
+  - commit the rule
+- **Constraints:**
+  - edit only `.gitignore`
+  - no `git add .` to test. Use `status` and `check-ignore`
+  - key is fake. Never a real secret in a lab
+- **Reference:** Pro Git 2.2 "Ignoring Files" (5 min). Time box 10 min
+- **Done when:**
+  - `git status --short` prints nothing
+  - `git check-ignore -v .env logs/app.log debug.log` shows a rule for each of the 3
+  - `git --no-pager show --stat HEAD` lists only `.gitignore`
+- **What I did / output / result / time:** ? unclear (not pasted)
+- **Spot it fast next time:** file in `git status` as `??` that should be hidden → `git check-ignore -v <path>`
+
 ## 5. Failure log
 | Symptom | Cause | Fix |
 |---|---|---|
@@ -274,6 +316,8 @@ History reading (my notes):
 | `--pretty=oneline` too long | full 40-char hash | `--oneline` |
 | Message `servicename`, code `serviceName` | not exact identifier | use exact name. Reword in Stage 3 |
 | CRLF warning on add | ? unclear (not explained in session) | ? unclear |
+| Secret/log shows as `??` in status | no ignore rule | add pattern to `.gitignore`, check with `git check-ignore -v` |
+| Deleted a committed secret, still in history | commits never change | history cleanup (Stage 6) |
 
 ## 6. Mistakes and gaps
 - ❌ first commit on file = commit that added the code → ✅ `-S string` finds it
@@ -300,6 +344,7 @@ History reading (my notes):
 - [ ] List files added between 2 commits
 - [ ] Find commits by message text
 - [ ] Name a commit by hash, `HEAD`, `HEAD~2`
+- [ ] Ignore a file, a folder, and `*.log`. Prove each with `git check-ignore -v`
 
 ## 8. Say it aloud
 - What problem does Git solve?
@@ -324,4 +369,5 @@ History reading (my notes):
 - Vague message → `-S`. Read diff, not message
 - `??` = untracked. `A` = added, `M` = modified
 - Commit message: `type: summary`, exact identifier
+- `.gitignore` = untracked files only. `git check-ignore -v <path>` shows the rule
 - Then do the cold checklist
